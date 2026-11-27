@@ -2,8 +2,13 @@
 
 declare(strict_types=1);
 
-// Carrega o autoload PSR-4 gerado pelo Composer
+// Carrega o autoload PSR-4 gerado pelo composer
 $autoloadPath = __DIR__ . '/../vendor/autoload.php';
+if (!file_exists($autoloadPath)) {
+    http_response_code(500);
+    exit('Erro: execute "composer dump-autoload" para gerar o autoload');
+}
+
 require_once $autoloadPath;
 
 if (isset($_GET['url'])) {
@@ -27,7 +32,7 @@ $metodo = $segmentos[1] ?? 'index';
 // Encontra o parâmetro
 $parametros = array_slice($segmentos, 2);
 
-// Encontrar e instanciar o controller com namespace PSR-4
+// Encontrar e instanciar o controller
 $controllerClasse = "App\\Controllers\\{$controllerNome}";
 
 if (class_exists($controllerClasse)) {
