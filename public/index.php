@@ -2,27 +2,43 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../vendor/autoload.php';
+// Carrega o autoload PSR-4 gerado pelo Composer
+$autoloadPath = __DIR__ . '/../vendor/autoload.php';
+require_once $autoloadPath;
 
-use App\Controllers\ChamadoController;
-use App\Controllers\TecnicoController;
+if (isset($_GET['url'])) {
+    $url = $_GET['url'];
+} else {
+    $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '/';
+    $url = trim($uri, '/');
+    if ($url === '') {
+        $url = 'chamado/index';
+    }
+}
 
-$uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$segmentos = explode('/', trim($url, '/'));
 
-switch ($uri) {
-    case '/':
-    case '/chamados':
-        $controller = new ChamadoController();
-        $controller->index();
-        break;
+// Encontra o nome do controller
+$controllerNome = ucfirst($segmentos[0]) . 'Controller';
 
-    case '/tecnicos':
-        $controller = new TecnicoController();
-        $controller->index();
-        break;
+// Encontra o método
+$metodo = $segmentos[1] ?? 'index';
 
-    default:
+// Encontra o parâmetro
+$parametros = array_slice($segmentos, 2);
+
+// Encontrar e instanciar o controller com namespace PSR-4
+$controllerClasse = "App\\Controllers\\{$controllerNome}";
+
+if (class_exists($controllerClasse)) {
+    $controller = new $controllerClasse();
+    if (method_exists($controller, $metodo)) {
+        call_user_func_array([$controller, $metodo], $parametros);
+    } else {
         http_response_code(404);
-        echo '<h1>404 - Página não encontrada</h1>';
-        break;
+        echo "Método '{$metodo}' não encontrado.";
+    }
+} else {
+    http_response_code(404);
+    echo "Controller '{$controllerNome}' não encontrado.";
 }
